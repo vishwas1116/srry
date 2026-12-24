@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#14050a">
+  <meta name="description" content="Kuhu — A Journey Back to Your Smile. A private, interactive, cinematic apology experience crafted with care.">
+  <title>Kuhu — A Journey Back to Your Smile</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="no-scroll">
+  <!-- Ambient Background Layers -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="light-streak streak-1"></div>
+    <div class="light-streak streak-2"></div>
+    <div class="film-grain"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <!-- Global Particle Canvas & Star Sky Canvas -->
+  <canvas id="particleCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+  <canvas id="petalCanvas" class="fx-canvas petal-canvas" aria-hidden="true"></canvas>
+
+  <!-- Desktop Cursor Trail -->
+  <div id="cursorGlow" class="cursor-glow" aria-hidden="true"></div>
+
+  <!-- Transition Overlay Layer -->
+  <div id="transitionOverlay" class="transition-overlay" aria-hidden="true"></div>
+
+  <!-- Minimal Persistent HUD -->
+  <header id="hud" class="hud is-hidden" aria-label="Journey navigation and controls">
+    <div class="hud-left">
+      <div class="progress-badge" role="status" aria-live="polite">
+        <span class="progress-label">THE JOURNEY</span>
+        <span class="progress-divider">—</span>
+        <span id="progressText" class="progress-count">01 / 15</span>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <span id="greetingChip" class="greeting-chip" aria-live="polite"></span>
+      <button id="soundToggle" class="icon-pill" type="button" aria-pressed="false" aria-label="Toggle sound effects">
+        <svg class="sound-icon sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <svg class="sound-icon sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <span id="soundLabel" class="sound-label">Sound Off</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Subtle Secret Floating Heart (Tap 5 times) -->
+  <button id="secretHeartBtn" class="secret-heart-btn" type="button" aria-label="Hidden little heart">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+    </svg>
+  </button>
+
+  <!-- Resume Progress Modal -->
+  <div id="resumeModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="resumeTitle">
+    <div class="modal-card glass-card">
+      <p class="eyebrow">WELCOME BACK</p>
+      <h2 id="resumeTitle" class="display-sm">Your journey is still waiting, Kuhu.</h2>
+      <p class="body-muted">Would you like to pick up where you left off or begin again from the entrance?</p>
+      <div class="modal-actions">
+        <button id="resumeContinueBtn" class="btn btn-primary magnetic" type="button">
+          <span>Continue your journey</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+        <button id="resumeRestartBtn" class="btn btn-ghost" type="button">
+          <span>Start again</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secret Bonus Modal -->
+  <div id="secretModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="secretTitle">
+    <div class="modal-card glass-card golden-border">
+      <div class="secret-burst-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+      <p class="eyebrow gold-text">SECRET UNLOCKED</p>
+      <h2 id="secretTitle" class="display-sm">You found the hidden heart.</h2>
+      <p class="serif-quote">“Even after everything, I still wanted to create something beautiful for you, Kuhu.”</p>
+      <button id="closeSecretBtn" class="btn btn-gold" type="button">
+        <span>Keep this close</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Main Stage Container -->
+  <main id="stageContainer" class="stage-container">
+
+    <!-- STAGE 0: CINEMATIC LOADING SCREEN -->
+    <section id="stage-0" class="stage is-active" data-stage="0" aria-label="Loading">
+      <div class="stage-inner center-col">
+        <div class="loader-heart-wrap" aria-hidden="true">
+          <div class="loader-ring"></div>
+          <svg class="loader-heart" viewBox="0 0 64 64" fill="none">
+            <path d="M32 54.5C32 54.5 9 39.8 9 22.8C9 15.1 15 9.5 22.2 9.5C26.7 9.5 30.2 11.8 32 15.1C33.8 11.8 37.3 9.5 41.8 9.5C49 9.5 55 15.1 55 22.8C55 39.8 32 54.5 32 54.5Z" fill="url(#loaderHeartGrad)"/>
+            <defs>
+              <linearGradient id="loaderHeartGrad" x1="9" y1="9.5" x2="55" y2="54.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f7cad5"/>
+                <stop offset="0.55" stop-color="#c93b5b"/>
+                <stop offset="1" stop-color="#f0cf8e"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <p id="loaderMessage" class="loader-message">Preparing something special...</p>
+        <div class="loader-meter" aria-hidden="true">
+          <div id="loaderBar" class="loader-bar"></div>
+        </div>
+        <span id="loaderPercent" class="loader-percent">0%</span>
+      </div>
+    </section>
+
+    <!-- STAGE 1: THE MYSTERIOUS ENTRANCE -->
+    <section id="stage-1" class="stage" data-stage="1" aria-label="The Mysterious Entrance">
+      <div class="stage-inner center-col">
+        <p id="entranceGreeting" class="eyebrow">PRIVATE EXPERIENCE</p>
+        <div class="entrance-portal">
+          <div class="portal-ring ring-outer" aria-hidden="true"></div>
+          <div class="portal-ring ring-middle" aria-hidden="true"></div>
+          <div class="portal-ring ring-inner" aria-hidden="true"></div>
+          <button id="centralHeartBtn" class="portal-heart-btn" type="button" aria-label="Press and hold to feel the heartbeat">
+            <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M32 54.5C32 54.5 9 39.8 9 22.8C9 15.1 15 9.5 22.2 9.5C26.7 9.5 30.2 11.8 32 15.1C33.8 11.8 37.3 9.5 41.8 9.5C49 9.5 55 15.1 55 22.8C55 39.8 32 54.5 32 54.5Z" fill="url(#portalHeartGrad)" stroke="rgba(250,243,235,0.45)" stroke-width="1"/>
+              <defs>
+                <linearGradient id="portalHeartGrad" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#f2bac8"/>
+                  <stop offset="0.5" stop-color="#b82942"/>
+                  <stop offset="1" stop-color="#5c1324"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </button>
+        </div>
+        <p id="holdHint" class="micro-hint">Tip: press &amp; hold the heart for a second</p>
+        <p id="holdSecretText" class="hold-secret-text" aria-live="polite"></p>
+        <div class="copy-stack">
+          <h1 class="display-xl">Hey Kuhu<span class="accent-dot">...</span></h1>
+          <p class="serif-lead">I made something for you.</p>
+          <p class="body-muted">But before you enter… just know, every little detail here is meant for you.</p>
+        </div>
+        <button id="beginBtn" class="btn btn-primary btn-glow magnetic" type="button">
+          <span>Tap Here to Begin</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 2: THE LOCKED HEART -->
+    <section id="stage-2" class="stage" data-stage="2" aria-label="The Locked Heart">
+      <div class="stage-inner center-col">
+        <p class="eyebrow">CHAPTER 02 · SEALED</p>
+        <div class="glass-card lock-card tilt-card">
+          <h2 class="display-md">Something is locked inside my heart...</h2>
+          <p class="body-muted">And only you can unlock it.</p>
+
+          <button id="heartLockBtn" class="heart-lock-btn" type="button" aria-label="Tap to unlock my heart">
+            <div class="lock-glow-halo" aria-hidden="true"></div>
+            <svg class="lock-svg" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <path class="lock-shackle" d="M40 52V38C40 26.95 48.95 18 60 18C71.05 18 80 26.95 80 38V52" stroke="url(#goldStroke)" stroke-width="5.5" stroke-linecap="round"/>
+              <path class="lock-heart-body" d="M60 102C60 102 24 80 24 54.5C24 43.2 33 35 43.5 35C50.2 35 56 38.6 60 44.2C64 38.6 69.8 35 76.5 35C87 35 96 43.2 96 54.5C96 80 60 102 60 102Z" fill="url(#lockBodyGrad)" stroke="url(#goldStroke)" stroke-width="2.2"/>
+              <circle cx="60" cy="64" r="6" fill="#14050a" stroke="#f0cf8e" stroke-width="1.5"/>
+              <path d="M58 68H62L63.5 79H56.5L58 68Z" fill="#f0cf8e"/>
+              <defs>
+                <linearGradient id="goldStroke" x1="24" y1="18" x2="96" y2="102" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#faf3eb"/>
+                  <stop offset="0.5" stop-color="#f0cf8e"/>
+                  <stop offset="1" stop-color="#c99a5b"/>
+                </linearGradient>
+                <linearGradient id="lockBodyGrad" x1="24" y1="35" x2="96" y2="102" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#6e172c"/>
+                  <stop offset="0.6" stop-color="#3a0c18"/>
+                  <stop offset="1" stop-color="#1b060d"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </button>
+
+          <div class="tap-dots" aria-hidden="true">
+            <span class="tap-dot" data-dot="1"></span>
+            <span class="tap-dot" data-dot="2"></span>
+            <span class="tap-dot" data-dot="3"></span>
+          </div>
+
+          <p id="lockStatusText" class="serif-quote lock-status" aria-live="polite">Tap to unlock my heart (0 / 3)</p>
+        </div>
+        <button id="lockActionHint" class="btn btn-outline" type="button">
+          <span>Tap to Unlock My Heart</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 3: THE FIRST CONFESSION -->
+    <section id="stage-3" class="stage" data-stage="3" aria-label="The First Confession">
+      <div class="stage-inner center-col">
+        <p class="eyebrow">CHAPTER 03 · HONESTY</p>
+        <div class="glass-card confession-card">
+          <div id="confessionLines" class="confession-lines" aria-live="polite"></div>
+          <div class="typewriter-cursor-line">
+            <span id="typewriterText" class="typewriter-text"></span><span id="typeCaret" class="type-caret" aria-hidden="true"></span>
+          </div>
+          <div class="confession-progress" aria-hidden="true">
+            <span id="confessionCount">1 / 6</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="confessionTapBtn" class="btn btn-primary magnetic" type="button">
+            <span>Tap to Read Next</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <button id="confessionNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+            <span>There's More... Tap Here</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 4: CATCH THE HEART MINI-GAME -->
+    <section id="stage-4" class="stage" data-stage="4" aria-label="Catch the Heart Mini-Game">
+      <div class="stage-inner center-col wide">
+        <p class="eyebrow">CHAPTER 04 · A LITTLE PLAYFULNESS</p>
+        <h2 class="display-md">Can you catch my heart?</h2>
+        <p class="body-muted">Shayad aaj mera dil aapke paas aana chahta hai.</p>
+
+        <div class="game-hud">
+          <span class="game-pill">Caught: <strong id="heartScore">0 / 5</strong></span>
+          <button id="heartAssistBtn" class="btn btn-tiny btn-ghost" type="button">Catch one for me</button>
+        </div>
+
+        <div id="heartArena" class="heart-arena glass-card" aria-label="Floating hearts play area">
+          <div id="heartArenaOverlay" class="arena-overlay is-hidden">
+            <p class="script-accent">Caught it.</p>
+            <p class="serif-quote">“Looks like my heart still found its way to you.”</p>
+          </div>
+        </div>
+
+        <div id="heartMessages" class="revealed-chips" aria-live="polite"></div>
+
+        <button id="heartNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>Unlock the Next Surprise</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 5: THE MEMORY GALLERY -->
+    <section id="stage-5" class="stage" data-stage="5" aria-label="The Memory Gallery">
+      <div class="stage-inner center-col wide">
+        <p class="eyebrow">CHAPTER 05 · LITTLE TREASURES</p>
+        <h2 class="display-md">Three Things I Hold Close</h2>
+        <p class="body-muted">Tap each card to turn it over.</p>
+
+        <div class="memory-grid">
+          <button class="memory-card" type="button" data-memory="0" aria-pressed="false" aria-label="Open memory card: Your Smile">
+            <span class="memory-card-inner">
+              <span class="memory-face memory-front glass-card">
+                <svg class="mem-illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                  <circle cx="40" cy="40" r="28" stroke="rgba(240,207,142,0.5)" stroke-width="1.4" stroke-dasharray="4 4"/>
+                  <path d="M26 42C29.5 51 50.5 51 54 42" stroke="#f0cf8e" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="30" cy="33" r="2.2" fill="#f7cad5"/>
+                  <circle cx="50" cy="33" r="2.2" fill="#f7cad5"/>
+                </svg>
+                <span class="mem-num">01</span>
+                <span class="mem-title">Your Smile</span>
+                <span class="mem-tap">Tap to open</span>
+              </span>
+              <span class="memory-face memory-back glass-card golden-border">
+                <span class="mem-back-label">Your Smile</span>
+                <span class="mem-back-text">“Kuhu, aapki smile dekhkar na, sab kuch thoda better lagne lagta hai.”</span>
+              </span>
+            </span>
+          </button>
+
+          <button class="memory-card" type="button" data-memory="1" aria-pressed="false" aria-label="Open memory card: Our Little Moments">
+            <span class="memory-card-inner">
+              <span class="memory-face memory-front glass-card">
+                <svg class="mem-illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                  <path d="M40 16L45.5 31.5L62 32.5L49 43L53.5 59L40 49.5L26.5 59L31 43L18 32.5L34.5 31.5L40 16Z" stroke="#f0cf8e" stroke-width="1.6" stroke-linejoin="round"/>
+                  <circle cx="40" cy="40" r="4" fill="#f7cad5"/>
+                </svg>
+                <span class="mem-num">02</span>
+                <span class="mem-title">Our Little Moments</span>
+                <span class="mem-tap">Tap to open</span>
+              </span>
+              <span class="memory-face memory-back glass-card golden-border">
+                <span class="mem-back-label">Our Little Moments</span>
+                <span class="mem-back-text">“Chhoti chhoti baatein, random conversations aur woh moments... mere liye kaafi special hain.”</span>
+              </span>
+            </span>
+          </button>
+
+          <button class="memory-card" type="button" data-memory="2" aria-pressed="false" aria-label="Open memory card: What You Mean to Me">
+            <span class="memory-card-inner">
+              <span class="memory-face memory-front glass-card">
+                <svg class="mem-illus" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                  <path d="M40 60C40 60 18 46 18 30C18 22.8 23.6 17.5 30.5 17.5C34.8 17.5 38.2 19.7 40 22.8C41.8 19.7 45.2 17.5 49.5 17.5C56.4 17.5 62 22.8 62 30C62 46 40 60 40 60Z" stroke="#f0cf8e" stroke-width="1.8" fill="rgba(217,130,150,0.12)"/>
+                </svg>
+                <span class="mem-num">03</span>
+                <span class="mem-title">What You Mean to Me</span>
+                <span class="mem-tap">Tap to open</span>
+              </span>
+              <span class="memory-face memory-back glass-card golden-border">
+                <span class="mem-back-label">What You Mean to Me</span>
+                <span class="mem-back-text">“Aap sirf meri life ka ek part nahi ho, aap mere liye bahut important ho.”</span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <button id="memoryNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>One More Thing, Kuhu</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 6: THE UNSENT MESSAGES -->
+    <section id="stage-6" class="stage" data-stage="6" aria-label="The Unsent Messages">
+      <div class="stage-inner center-col">
+        <p class="eyebrow">CHAPTER 06 · DRAFTS I KEPT</p>
+        <div class="chat-shell glass-card">
+          <div class="chat-header">
+            <div class="chat-avatar" aria-hidden="true">K</div>
+            <div class="chat-meta">
+              <span class="chat-name">For Kuhu</span>
+              <span class="chat-sub">There were a few things I wanted to tell you...</span>
+            </div>
+            <span class="chat-dot" aria-hidden="true"></span>
+          </div>
+          <div id="chatStream" class="chat-stream" aria-live="polite"></div>
+          <div id="typingIndicator" class="typing-indicator is-hidden" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <button id="chatNextBtn" class="btn btn-primary is-hidden magnetic" type="button">
+          <span>Read What I Never Said Properly</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 7: THE DARK ROOM OF REGRETS -->
+    <section id="stage-7" class="stage stage-dark-room" data-stage="7" aria-label="The Truth">
+      <div class="stage-inner center-col">
+        <div class="spotlight-beam" aria-hidden="true"></div>
+        <p class="eyebrow muted-gold">CHAPTER 07 · THE TRUTH</p>
+        <div class="regret-intro">
+          <p class="serif-lead">Not everything can be fixed with a cute animation.</p>
+          <p class="body-muted">Some things need an honest apology. Some mistakes need real change.</p>
+        </div>
+
+        <button id="truthEnvelopeBtn" class="envelope-wrapper" type="button" aria-label="Tap to open the truth envelope">
+          <span class="envelope-back"></span>
+          <span class="envelope-letter">
+            <span class="truth-letter-content">
+              <span>“Kuhu, mujhe apni galti ka ehsaas hai.”</span>
+              <span>“Main apni galti ko justify nahi karna chahta.”</span>
+              <span>“Aur na hi sirf sorry bolkar aage badhna chahta hoon.”</span>
+              <span>“Main genuinely apne behaviour mein improvement lana chahta hoon.”</span>
+            </span>
+          </span>
+          <span class="envelope-front"></span>
+          <span class="envelope-flap"></span>
+          <span class="wax-seal" aria-hidden="true">K</span>
+        </button>
+
+        <button id="truthTapHint" class="btn btn-outline" type="button">
+          <span>Tap to Open the Truth</span>
+        </button>
+
+        <button id="truthNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>Keep Going</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 8: BROKEN HEART PUZZLE -->
+    <section id="stage-8" class="stage" data-stage="8" aria-label="Put the Broken Heart Back Together">
+      <div class="stage-inner center-col wide">
+        <p class="eyebrow">CHAPTER 08 · REBUILDING</p>
+        <h2 class="display-md">Put the Pieces Back Together</h2>
+        <p class="body-muted">Drag a piece into its glowing spot — or tap a piece, then tap its matching slot.</p>
+
+        <div class="game-hud">
+          <span class="game-pill">Placed: <strong id="puzzleScore">0 / 6</strong></span>
+          <button id="puzzleAssistBtn" class="btn btn-tiny btn-ghost" type="button">Place next piece</button>
+        </div>
+
+        <div class="puzzle-layout">
+          <div id="puzzleBoard" class="puzzle-board glass-card" aria-label="Heart puzzle board">
+            <svg class="puzzle-outline-svg" viewBox="0 0 300 260" fill="none" aria-hidden="true">
+              <path d="M150 236C150 236 28 158 28 84C28 46 58 20 92 20C117 20 138 33 150 53C162 33 183 20 208 20C242 20 272 46 272 84C272 158 150 236 150 236Z" stroke="rgba(240,207,142,0.28)" stroke-width="2" stroke-dasharray="6 6"/>
+            </svg>
+            <div class="puzzle-slots">
+              <button type="button" class="puzzle-slot" data-slot="0" aria-label="Slot 1: Understanding"><span>1</span></button>
+              <button type="button" class="puzzle-slot" data-slot="1" aria-label="Slot 2: Respect"><span>2</span></button>
+              <button type="button" class="puzzle-slot" data-slot="2" aria-label="Slot 3: Honesty"><span>3</span></button>
+              <button type="button" class="puzzle-slot" data-slot="3" aria-label="Slot 4: Patience"><span>4</span></button>
+              <button type="button" class="puzzle-slot" data-slot="4" aria-label="Slot 5: Care"><span>5</span></button>
+              <button type="button" class="puzzle-slot" data-slot="5" aria-label="Slot 6: Trust"><span>6</span></button>
+            </div>
+            <div id="puzzleCompleteGlow" class="puzzle-complete-glow is-hidden" aria-hidden="true">
+              <svg viewBox="0 0 120 120" fill="none">
+                <path d="M60 104C60 104 16 75 16 42C16 25.5 29 14 43.5 14C51.8 14 57.5 18.2 60 23.5C62.5 18.2 68.2 14 76.5 14C91 14 104 25.5 104 42C104 75 60 104 60 104Z" fill="url(#rebuiltGrad)"/>
+                <defs>
+                  <linearGradient id="rebuiltGrad" x1="16" y1="14" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#f8d2dc"/>
+                    <stop offset="0.5" stop-color="#c93b5b"/>
+                    <stop offset="1" stop-color="#f0cf8e"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <div id="puzzleTray" class="puzzle-tray" aria-label="Available puzzle pieces"></div>
+        </div>
+
+        <p id="puzzleMessage" class="serif-quote" aria-live="polite"></p>
+
+        <button id="puzzleNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>Unlock My Promises</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 9: MY PROMISES TO KUHU -->
+    <section id="stage-9" class="stage" data-stage="9" aria-label="My Promises to Kuhu">
+      <div class="stage-inner center-col wide">
+        <p class="eyebrow">CHAPTER 09 · COMMITMENTS</p>
+        <h2 class="display-md">My Promises to You, Kuhu</h2>
+        <div class="game-hud">
+          <span class="game-pill">Unlocked: <strong id="promiseScore">0 / 5</strong></span>
+        </div>
+
+        <div id="promisesGrid" class="promises-grid"></div>
+
+        <p id="promisesCompleteText" class="serif-quote is-hidden">“Promises are beautiful. Keeping them is what matters.”</p>
+
+        <button id="promisesNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>There's a Secret Waiting for You</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 10: THE SECRET VAULT -->
+    <section id="stage-10" class="stage" data-stage="10" aria-label="The Secret Vault">
+      <div class="stage-inner center-col">
+        <p class="eyebrow">CHAPTER 10 · PRIVATE VAULT</p>
+        <div class="glass-card vault-card">
+          <div class="vault-dial" aria-hidden="true">
+            <svg viewBox="0 0 80 80" fill="none">
+              <circle cx="40" cy="40" r="34" stroke="rgba(240,207,142,0.35)" stroke-width="1.5" stroke-dasharray="3 5"/>
+              <circle cx="40" cy="40" r="24" stroke="#f0cf8e" stroke-width="1.8"/>
+              <path d="M40 24V40L51 47" stroke="#faf3eb" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 class="display-md">A little secret is waiting for you.</h2>
+
+          <div class="vault-clues">
+            <button class="clue-chip" type="button" data-clue="0">Clue 1: Tap to reveal</button>
+            <button class="clue-chip" type="button" data-clue="1">Clue 2: Tap to reveal</button>
+            <button class="clue-chip" type="button" data-clue="2">Clue 3: Tap to reveal</button>
+          </div>
+
+          <div class="vault-display" id="vaultDisplay" aria-live="polite" aria-label="Entered code">
+            <span class="vault-slot" data-pos="0">_</span>
+            <span class="vault-slot" data-pos="1">_</span>
+            <span class="vault-slot" data-pos="2">_</span>
+            <span class="vault-slot" data-pos="3">_</span>
+          </div>
+
+          <form id="vaultForm" class="vault-input-wrap" autocomplete="off">
+            <label for="vaultInput" class="sr-only">Enter the 4-letter secret name</label>
+            <input id="vaultInput" class="vault-input" type="text" maxlength="4" placeholder="Type the name..." inputmode="text" autocapitalize="characters">
+            <button class="btn btn-primary btn-sm" type="submit">Unlock</button>
+          </form>
+
+          <div class="vault-keys" aria-label="Interactive letter keypad">
+            <button type="button" class="v-key" data-key="K">K</button>
+            <button type="button" class="v-key" data-key="A">A</button>
+            <button type="button" class="v-key" data-key="U">U</button>
+            <button type="button" class="v-key" data-key="S">S</button>
+            <button type="button" class="v-key" data-key="H">H</button>
+            <button type="button" class="v-key" data-key="R">R</button>
+            <button type="button" class="v-key v-key-clear" data-key="CLR">⌫</button>
+          </div>
+
+          <p id="vaultFeedback" class="vault-feedback" aria-live="polite"></p>
+        </div>
+
+        <button id="vaultNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>Enter the Secret World</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 11: A SKY FULL OF LITTLE THINGS -->
+    <section id="stage-11" class="stage stage-sky" data-stage="11" aria-label="A Sky Full of Little Things">
+      <canvas id="starCanvas" class="star-canvas" aria-hidden="true"></canvas>
+      <div class="stage-inner center-col wide sky-content">
+        <p class="eyebrow">CHAPTER 11 · NIGHT SKY</p>
+        <h2 class="display-md">A Sky Full of Little Things</h2>
+        <p class="body-muted">Tap the five glowing stars to discover what I want to tell you.</p>
+
+        <div id="starField" class="star-field" aria-label="Interactive constellation stars">
+          <svg id="constellationSvg" class="constellation-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path id="constellationPath" d="M50 78 L22 46 L35 24 L50 38 L65 24 L78 46 Z" fill="none" stroke="rgba(240,207,142,0.75)" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <div class="star-msg-box glass-card" aria-live="polite">
+          <p id="starMessageText" class="serif-quote">Tap a glowing star above…</p>
+          <span id="starCount" class="micro-hint">0 / 5 stars discovered</span>
+        </div>
+
+        <button id="skyNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>Make a Wish</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 12: MAKE A WISH -->
+    <section id="stage-12" class="stage" data-stage="12" aria-label="Make a Wish">
+      <div class="stage-inner center-col">
+        <p class="eyebrow">CHAPTER 12 · YOUR TURN</p>
+        <div class="shooting-star-badge" aria-hidden="true"></div>
+        <h2 class="display-md">Make a Wish</h2>
+        <p class="body-muted">Kuhu, agar aap chahein, toh yahan apne dil ki baat likh sakti hain.</p>
+
+        <div class="glass-card wish-card">
+          <label for="wishInput" class="sr-only">Write your thoughts or feelings</label>
+          <textarea id="wishInput" class="wish-textarea" maxlength="600" rows="5" placeholder="Write anything you want me to understand..."></textarea>
+          <div class="wish-meta">
+            <span class="micro-hint">Stays private on your device unless you choose to share it.</span>
+            <span id="wishCharCount" class="char-count">0 / 600</span>
+          </div>
+          <div class="btn-row">
+            <button id="wishSubmitBtn" class="btn btn-primary magnetic" type="button">
+              <span>Save My Thought</span>
+            </button>
+            <button id="wishSkipBtn" class="btn btn-ghost" type="button">
+              <span>Skip for Now</span>
+            </button>
+          </div>
+
+          <div id="wishDoneBox" class="wish-done-box is-hidden" aria-live="polite">
+            <p class="serif-quote">“Thank you for sharing your feelings. They matter.”</p>
+            <button id="wishShareBtn" class="btn btn-outline btn-sm" type="button">
+              <span>Share Your Message</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="wishNextBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>Ready for the Final Chapter?</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 13: THE FINAL APOLOGY LETTER -->
+    <section id="stage-13" class="stage" data-stage="13" aria-label="The Final Apology Letter">
+      <div class="stage-inner center-col wide">
+        <p class="eyebrow">CHAPTER 13 · FROM MY HEART</p>
+        <div id="letterEnvelopeStage" class="letter-envelope-stage">
+          <button id="finalEnvelopeBtn" class="big-envelope" type="button" aria-label="Open my letter">
+            <span class="env-base"></span>
+            <span class="env-paper"><span>For Kuhu</span></span>
+            <span class="env-pocket"></span>
+            <span class="env-lid"></span>
+            <span class="wax-seal big-seal" aria-hidden="true">K</span>
+          </button>
+          <button id="openLetterBtn" class="btn btn-primary btn-glow" type="button">
+            <span>Open My Letter</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <article id="letterSheet" class="letter-sheet is-hidden" aria-label="Apology letter to Kuhu">
+          <div class="letter-ornament" aria-hidden="true"></div>
+          <p class="letter-salutation">Dear Kuhu,</p>
+          <div id="letterParagraphs" class="letter-paragraphs"></div>
+          <p id="letterSignoff" class="letter-signoff is-hidden">— Someone who genuinely cares about you.</p>
+          <div class="letter-actions">
+            <button id="letterRevealBtn" class="btn btn-outline btn-sm is-hidden" type="button">
+              <span>Reveal Next Line</span>
+            </button>
+            <button id="letterSkipAllBtn" class="btn btn-ghost btn-tiny is-hidden" type="button">
+              <span>Read Full Letter</span>
+            </button>
+          </div>
+        </article>
+
+        <button id="toApologyBtn" class="btn btn-gold btn-glow is-hidden magnetic" type="button">
+          <span>Click Here for My Apology</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 14: THE HEARTFELT APOLOGY (GRAND FINALE) -->
+    <section id="stage-14" class="stage stage-finale" data-stage="14" aria-label="I'm Sorry, Kuhu">
+      <div class="stage-inner center-col">
+        <div id="finaleCore" class="finale-core" aria-hidden="true">
+          <div class="finale-halo"></div>
+          <svg class="finale-heart" viewBox="0 0 80 80" fill="none">
+            <path d="M40 69C40 69 10 50.5 10 28.5C10 18.8 17.5 11.5 26.8 11.5C32.5 11.5 37.2 14.5 40 19C42.8 14.5 47.5 11.5 53.2 11.5C62.5 11.5 70 18.8 70 28.5C70 50.5 40 69 40 69Z" fill="url(#finaleHeartGrad)"/>
+            <defs>
+              <linearGradient id="finaleHeartGrad" x1="10" y1="11.5" x2="70" y2="69" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffdce4"/>
+                <stop offset="0.5" stop-color="#d43f60"/>
+                <stop offset="1" stop-color="#f0cf8e"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <div id="finaleCopy" class="finale-copy">
+          <p class="finale-kuhu">KUHU</p>
+          <h1 class="display-xl finale-title">I'm Sorry, Kuhu.</h1>
+          <div class="finale-vows">
+            <p>Abse main galti nahi karunga.</p>
+            <p>Main aapki saari baat sununga aur aapki feelings ki respect karunga.</p>
+            <p>Main apne actions se dikhana chahta hoon ki aap mere liye kitni important ho.</p>
+          </div>
+
+          <svg class="signature-svg" viewBox="0 0 360 90" fill="none" aria-label="Handwritten signature: For Kuhu">
+            <path class="sig-path" d="M35 60 C48 22, 62 20, 56 64 M42 46 C58 44, 72 41, 86 41 C72 52, 74 68, 94 58 C108 50, 114 38, 112 58 C111 66, 126 62, 136 46 C140 38, 148 56, 156 54 C166 51, 174 36, 178 24 C174 44, 172 64, 188 55 C200 48, 208 26, 208 62 M204 44 C222 36, 232 28, 240 26 C224 44, 218 58, 240 58 C252 58, 258 42, 260 56 C262 64, 276 58, 282 42 C282 60, 294 64, 304 42 C308 58, 320 60, 336 46" stroke="#f0cf8e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <p class="eyebrow gold-text">From my heart, for Kuhu.</p>
+        </div>
+
+        <button id="toResponseBtn" class="btn btn-gold is-hidden magnetic" type="button">
+          <span>Whenever You're Ready</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 15: FINAL RESPONSE & DIGITAL GIFT -->
+    <section id="stage-15" class="stage" data-stage="15" aria-label="Whenever you're ready">
+      <div class="stage-inner center-col wide">
+        <p class="eyebrow">FINAL CHAPTER · YOUR SPACE</p>
+        <h2 class="display-md">Whenever you're ready, Kuhu...</h2>
+        <p class="body-muted">Take your time. Your feelings matter.</p>
+
+        <div class="response-grid">
+          <button class="response-btn glass-card" type="button" data-response="talk">
+            <span class="resp-title">Let's Talk</span>
+            <span class="resp-sub">When you feel comfortable</span>
+          </button>
+          <button class="response-btn glass-card" type="button" data-response="time">
+            <span class="resp-title">I Need Some Time</span>
+            <span class="resp-sub">No rush, ever</span>
+          </button>
+          <button class="response-btn glass-card" type="button" data-response="read">
+            <span class="resp-title">I Read Everything</span>
+            <span class="resp-sub">Thank you for staying</span>
+          </button>
+        </div>
+
+        <div id="responseResult" class="response-result glass-card is-hidden" aria-live="polite">
+          <p id="responseMessage" class="serif-quote"></p>
+          <div id="responseActions" class="btn-row"></div>
+        </div>
+
+        <!-- Digital Gift Box -->
+        <div class="gift-section glass-card">
+          <p class="eyebrow gold-text">A LITTLE DIGITAL GIFT</p>
+          <button id="giftBoxBtn" class="gift-box" type="button" aria-label="Open your digital gift">
+            <span class="gift-lid"></span>
+            <span class="gift-ribbon-v"></span>
+            <span class="gift-ribbon-h"></span>
+            <span class="gift-body"></span>
+          </button>
+          <p id="giftHint" class="micro-hint">Tap the box to unwrap</p>
+
+          <div id="couponCard" class="coupon-card is-hidden">
+            <div class="coupon-inner">
+              <span class="coupon-tag">COMPLIMENTARY · NO EXPIRY</span>
+              <h3 class="coupon-title">ONE FREE HUG</h3>
+              <p class="coupon-for">From Me to Kuhu</p>
+              <p class="coupon-sub">Redeem whenever you're comfortable.</p>
+            </div>
+            <button id="downloadCouponBtn" class="btn btn-gold btn-sm" type="button">
+              <span>Save Coupon as PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="replayBtn" class="btn btn-outline" type="button">
+          <span>Relive This Little Journey</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
